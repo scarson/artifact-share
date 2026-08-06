@@ -163,8 +163,10 @@ script/style/font/img/connect/media/frame sources, plus `'unsafe-eval'` for CDN-
 artifacts) — see spec §9 for the full directive set and the plainly-stated consequence: the CSP's
 network-egress guard is retired, and asset confidentiality rests on the gate (per-request D1
 recheck, instant revocation, `no-store`). What ASSET_CSP still enforces is document structure:
-`frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'`, and no
-plaintext-HTTP/ws or wildcard source (data:/blob:/wss: local-or-TLS schemes are permitted).
+`frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'`,
+`worker-src blob: data:` (blob workers run, but service-worker registration is DENIED — SW
+persistence + Cache-API storage would outlive revocation; do not widen to `'self'`/`https:`), and
+no plaintext-HTTP/ws or wildcard source (data:/blob:/wss: local-or-TLS schemes are permitted).
 `csp.test.ts` pins both the open directives and the retained skeleton — a
 regression toward `'self'`-locking silently re-breaks every CDN-referencing artifact (blank
 boards/fonts with only console CSP errors as evidence), which is exactly the failure mode that

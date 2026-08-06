@@ -9,8 +9,8 @@
 // plus revocation, not on this directive; it also means an artifact cannot iframe its own bundled
 // sub-pages — srcdoc/data:/blob: iframes are the supported internal-frame patterns), no <base>
 // hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source anywhere. The 'self'
-// in frame-src is inert for same-origin documents (frame-ancestors blocks them) and kept only for
-// directive-list consistency. worker-src is "blob: data:" ON PURPOSE, and skeleton: blob:/data:
+// in frame-src adds nothing (https: already matches every same-origin HTTPS URL, and Worker-served
+// documents additionally carry frame-ancestors 'none'); kept only for directive-list consistency. worker-src is "blob: data:" ON PURPOSE, and skeleton: blob:/data:
 // workers in artifacts run, but navigator.serviceWorker.register() needs a same-origin http(s)
 // script URL, which this value denies — a hostile bundle must not install a service worker (SW
 // persistence + Cache-API retention would outlive revocation; Cache-Control: no-store does not

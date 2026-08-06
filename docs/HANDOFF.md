@@ -150,10 +150,10 @@ Status table; the design doc Parts A–E carry the rationale. Summary:
   bearer credential in the URL); the R2 bucket never gets a public URL; D1 is the single time source
   (`unixepoch()` in SQL, never `Date.now()` for authz); the gate re-checks the code in D1 on EVERY
   request (the cookie is never the authority).
-- **Branch seam:** this `dev`-tracking branch carries docs-only commits (the review artifacts + this
-  handoff rewrite) that are AHEAD of `origin/main`. That's normal for the two-branch flow — they ride
-  the next feature PR to `main`, or PR them standalone if you want main's docs current sooner. No
-  code divergence; `main` and `dev` are code-identical.
+- **Branch seam:** `dev` runs AHEAD of `origin/main` between feature PRs — that's normal for the
+  two-branch flow; the seam rides the next `dev` → `main` PR. As of 2026-08-06 the seam carries the
+  ASSET_CSP amendment (spec §9): asset CSP opened for third-party-authored artifacts, gate is the
+  confidentiality mechanism.
 - **Local dev:** `cp .dev.vars.example .dev.vars`, `npx wrangler d1 migrations apply
   artifact-share-dev --local`, `npm run dev`. The Preview MCP launch config is `.claude/launch.json`.
 
