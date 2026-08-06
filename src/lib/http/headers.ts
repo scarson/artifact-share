@@ -3,12 +3,14 @@
 // loading is therefore open to any HTTPS origin — the confidentiality mechanism for assets is
 // the GATE (per-request D1 recheck, instant revocation, no-store), NOT network-egress confinement.
 // What stays locked is the document skeleton: no framing of asset responses AT ALL (frame-ancestors
-// 'none' — deliberate cross-asset isolation: artifact A must not be able to frame asset B, which
-// same-origin DOM access would let it read and exfiltrate; it also means an artifact cannot iframe
-// its own bundled sub-pages — srcdoc/data:/blob: iframes are the supported internal-frame
-// patterns), no <base> hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source
-// anywhere. The 'self' in frame-src is redundant with https: and inert for same-origin documents
-// (frame-ancestors blocks them); it is kept only for directive-list consistency. worker-src
+// 'none' closes the EMBEDDING vector on asset B — but NOT credentialed same-origin fetch: with
+// connect-src 'self', artifact A that learns asset B's slug can fetch /a/<slugB>/ with the
+// viewer's cookie attached, so cross-asset isolation actually rests on 128-bit slug unguessability
+// plus revocation, not on this directive; it also means an artifact cannot iframe its own bundled
+// sub-pages — srcdoc/data:/blob: iframes are the supported internal-frame patterns), no <base>
+// hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source anywhere. The 'self'
+// in frame-src is redundant with https: and inert for same-origin documents (frame-ancestors
+// blocks them); it is kept only for directive-list consistency. worker-src
 // and child-src are deliberately absent — the worker-src→child-src→script-src fallback chain then
 // resolves workers to script-src, so blob: workers in artifacts run (re-adding either directive
 // with any value lacking blob: — e.g. 'none' — breaks them). connect-src lists wss: explicitly:

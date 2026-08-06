@@ -62,6 +62,7 @@ test("ASSET_CSP never allows plaintext-HTTP or wildcard sources", () => {
   // Every "http:" occurrence must be part of an "https:" scheme source; "ws:" of a "wss:".
   expect(ASSET_CSP.replaceAll("https:", "")).not.toContain("http:");
   expect(ASSET_CSP.replaceAll("wss:", "")).not.toContain("ws:");
-  // "*" host/scheme sources match plaintext HTTP — the scheme allowlist must stay explicit.
+  // A bare "*" source matches any HTTP(S) URL including plaintext http: — the scheme allowlist
+  // must stay explicit. (Conservatively also rejects "*." host patterns, which are https-bound.)
   expect(ASSET_CSP).not.toContain("*");
 });

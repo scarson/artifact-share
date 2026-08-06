@@ -68,7 +68,9 @@ A single-admin website for publishing self-contained interactive HTML "assets" (
 dashboards, etc.) gated behind access codes. Content is confidential and shared to select external
 recipients. Publishing is git-native: the admin adds an HTML file, commits, opens a PR to `main`,
 and Cloudflare deploys the Worker. Access codes are managed at runtime through a web admin panel
-(not git).
+(not git). *(AMENDED: publishing became a runtime `/admin` upload with the 2026-07-03 R2
+asset-manager design, and "self-contained" ceased to be a requirement with the 2026-08-06 §9 CSP
+amendment — assets may reference external HTTPS resources.)*
 
 "Assets" is the chosen term — the content is not always reports.
 
@@ -83,8 +85,11 @@ and Cloudflare deploys the Worker. Access codes are managed at runtime through a
 - **Expiration:** optional to set; default **90 days** if unset; overridable per code
   (absolute date or duration); **instant revoke** always available.
 - **Reuse:** codes are reusable until they expire or are revoked.
-- **Asset content:** fully self-contained single HTML files to start; storage layout keeps
-  the door open for sidecar assets (option B) later.
+- **Asset content:** ~~fully self-contained single HTML files to start; storage layout keeps
+  the door open for sidecar assets later~~ → **third-party-authored artifacts, single-file or
+  bundle, external HTTPS references permitted** (multi-file bundles shipped with the 2026-07-03
+  R2 asset-manager design; the self-contained requirement was retired by the 2026-08-06 §9 CSP
+  amendment, owner-approved).
 
 ## 3. Threat model & accepted residual risk
 
@@ -519,10 +524,13 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   `script-src`, so `blob:` workers run; `wss:` is listed because CSP3 scheme matching does not let
   `https:` cover secure WebSockets).
   Structural protections retained: no framing of asset responses at all (`frame-ancestors 'none'`
-  is deliberate cross-asset isolation — artifact A must not be able to frame asset B and read it
-  via same-origin DOM access; the cost, accepted, is that an artifact cannot iframe its own
-  bundled sub-pages — `srcdoc`/`data:`/`blob:` iframes are the supported internal-frame patterns),
-  no `<base>` hijack, no off-origin form POST, no plugins, no plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
+  closes the *embedding* vector on other assets — but note it is not full cross-asset isolation:
+  with `connect-src 'self'`, artifact A that learns asset B's slug can `fetch('/a/<slugB>/')`
+  same-origin with the viewer's path-scoped cookie attached, so isolation between assets actually
+  rests on 128-bit slug unguessability plus revocation; the accepted cost of `'none'` is that an
+  artifact cannot iframe its own bundled sub-pages — `srcdoc`/`data:`/`blob:` iframes are the
+  supported internal-frame patterns), no `<base>` hijack, no off-origin form POST, no plugins, no
+  plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
   longer provides network-egress confinement — a hostile artifact can load from and beacon to any
   HTTPS origin, and referenced CDNs observe recipient IPs. Confidentiality for assets rests on the
   **gate** (per-request D1 recheck, instant revocation, `no-store`), not the CSP. (The original
