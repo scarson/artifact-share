@@ -45,12 +45,15 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
   ]) expect(ASSET_CSP).toContain(directive);
   // Skeleton directives are matched to their terminator so a widening (e.g. "form-action 'self'
   // https:" or "worker-src 'self' …") fails — substring presence alone can't catch a retired
-  // protection. worker-src is skeleton: blob:/data: workers run, but NO scheme that a service
-  // worker script could use — navigator.serviceWorker.register() needs a same-origin http(s) URL,
-  // so this exact value is what denies a hostile bundle SW persistence + Cache-API retention that
-  // would survive revocation. Widening it to 'self' or https: re-opens that hole.
+  // protection. worker-src/child-src are skeleton: blob:/data: workers run, but NO scheme that a
+  // service worker script could use — navigator.serviceWorker.register() needs a same-origin
+  // http(s) URL, so these exact values deny a hostile bundle SW persistence + Cache-API retention
+  // that would survive revocation. child-src carries the same value so the denial holds on
+  // worker-src-less browsers (worker-src→child-src→script-src fallback). Widening either to
+  // 'self' or https: re-opens the hole.
   for (const directive of [
     "worker-src blob: data:",
+    "child-src blob: data:",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",

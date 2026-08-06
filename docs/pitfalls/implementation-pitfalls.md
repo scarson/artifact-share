@@ -164,8 +164,10 @@ artifacts) — see spec §9 for the full directive set and the plainly-stated co
 network-egress guard is retired, and asset confidentiality rests on the gate (per-request D1
 recheck, instant revocation, `no-store`). What ASSET_CSP still enforces is document structure:
 `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'`,
-`worker-src blob: data:` (blob workers run, but service-worker registration is DENIED — SW
-persistence + Cache-API storage would outlive revocation; do not widen to `'self'`/`https:`), and
+`worker-src blob: data:` + `child-src blob: data:` (blob workers run, but service-worker
+registration is DENIED — SW persistence + Cache-API storage would outlive revocation; child-src
+repeats the value so the denial holds on worker-src-less browsers; do not widen either to
+`'self'`/`https:`), and
 no plaintext-HTTP/ws or wildcard source (data:/blob:/wss: local-or-TLS schemes are permitted).
 `csp.test.ts` pins both the open directives and the retained skeleton — a
 regression toward `'self'`-locking silently re-breaks every CDN-referencing artifact (blank
