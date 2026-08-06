@@ -35,7 +35,7 @@ test("ADMIN_CSP never regresses to unsafe-inline styles", () => {
 test("ASSET_CSP permits HTTPS subresources of every class but keeps structural protections", () => {
   for (const directive of [
     "default-src 'self' https: data: blob:",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:",
     "style-src 'self' 'unsafe-inline' https: data: blob:",
     "font-src 'self' https: data: blob:",
     "connect-src 'self' https: wss: data: blob:",
@@ -52,7 +52,8 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
     "form-action 'self'",
   ]) expect(ASSET_CSP).toMatch(new RegExp(`${directive.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(;|$)`));
   // worker-src AND child-src must stay absent: the worker-src→child-src→script-src fallback chain
-  // is what lets blob: workers in artifacts run; re-adding either silently breaks them.
+  // is what lets blob: workers in artifacts run; re-adding either with any value lacking blob:
+  // (e.g. 'none') breaks them, so absence is pinned as the conservative tripwire.
   expect(ASSET_CSP).not.toContain("worker-src");
   expect(ASSET_CSP).not.toContain("child-src");
 });

@@ -20,7 +20,7 @@ test("public asset: bare /a/<slug> 302s to /a/<slug>/ which serves with NO code 
   expect(res.status).toBe(200);
   expect(await res.text()).toContain("fixture ok");
   expect(res.headers.get("set-cookie")).toBeNull();               // public path issues nothing
-  expect(res.headers.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:"); // ASSET_CSP specifically
+  expect(res.headers.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:"); // ASSET_CSP specifically
   await setPublic(env.DB, FIXTURE_SLUG, false);
   expect(await (await app.request(`/a/${FIXTURE_SLUG}/`, {}, env)).text()).toContain("invalid or has expired");
 });

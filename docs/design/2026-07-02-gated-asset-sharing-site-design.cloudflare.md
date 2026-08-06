@@ -511,10 +511,11 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   artifacts, typically AI-generated with CDN scripts and web-font references) and must render
   as-authored without per-asset curation. Subresource loading is therefore open to any **HTTPS**
   origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
-  https: blob:; style-src 'self' 'unsafe-inline' https: data: blob:; img-src 'self' https: data:
-  blob:; font-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:;
+  https: data: blob:; style-src 'self' 'unsafe-inline' https: data: blob:; img-src 'self' https:
+  data: blob:; font-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:;
   media-src 'self' https: data: blob:; frame-src 'self' https: data: blob:; object-src 'none';
-  form-action 'self'; frame-ancestors 'none'; base-uri 'none'` (`worker-src` deliberately absent — it falls back to
+  form-action 'self'; frame-ancestors 'none'; base-uri 'none'` (`worker-src` AND `child-src`
+  deliberately absent — the worker-src→child-src→script-src fallback chain resolves workers to
   `script-src`, so `blob:` workers run; `wss:` is listed because CSP3 scheme matching does not let
   `https:` cover secure WebSockets).
   Structural protections retained: no embedding elsewhere, no `<base>` hijack, no off-origin form

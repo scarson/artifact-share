@@ -248,6 +248,11 @@ path, now adopted).
 
 ## 3. Publishing an asset
 
+**AMENDED 2026-08-06 (with the R2 asset-manager cutover + spec §9 CSP amendment):** this
+git-native flow is HISTORICAL — publishing is now a runtime upload in the `/admin` panel (no
+deploy), and assets need NOT be self-contained: the asset CSP permits external HTTPS resources
+(CDN scripts, web fonts — spec §9). The steps below describe the retired pipeline.
+
 1. `npm run new-asset -- "Title"` — scaffolds `assets/<slug>/index.html` with
    an opaque 128-bit slug and registers the slug in `.generated/slugs.json`
    (the provenance registry the build checks against).
