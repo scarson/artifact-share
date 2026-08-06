@@ -5,15 +5,17 @@
 // What stays locked is the document skeleton: no embedding elsewhere (frame-ancestors), no <base>
 // hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source anywhere. worker-src
 // is deliberately absent — it falls back to script-src, so blob: workers in artifacts run.
+// connect-src lists wss: explicitly: CSP3 scheme matching does NOT let https: cover wss: (only
+// ws:→wss: upgrades), so secure WebSockets need their own scheme source.
 export const ASSET_CSP =
   "default-src 'self' https: data: blob:; " +
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; " +
   "style-src 'self' 'unsafe-inline' https:; " +
   "img-src 'self' https: data: blob:; " +
   "font-src 'self' https: data:; " +
-  "connect-src 'self' https:; " +
+  "connect-src 'self' https: wss: data: blob:; " +
   "media-src 'self' https: data: blob:; " +
-  "frame-src https:; " +
+  "frame-src 'self' https: data: blob:; " +
   "object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 // Admin + failure + everything-else CSP. Still NO 'unsafe-inline': the two first-party <style>

@@ -122,6 +122,11 @@ Identical model to the source; only platform-specific surfaces are re-mapped.
 - **CSP residual (accepted; "trusted admin" framing remains optimistic).** Unchanged — the `'self'`
   CSP blocks background exfiltration but not top-level-navigation exfiltration; the sandboxed-iframe
   fix stays a §15 Q2 recommended reconsideration.
+  **AMENDED 2026-08-06 (owner-approved):** the asset CSP is no longer `'self'`-locked (see the §9
+  amendment) — background exfiltration to HTTPS origins is now possible from asset content too, by
+  accepted trade: assets are third-party-authored artifacts that must render as-authored. The
+  residual widens from "top-nav only" to "any HTTPS egress"; containment of a hostile artifact is
+  the gate (revocation) plus the §15 Q2 sandboxed-iframe reconsideration, not the CSP.
 - **Availability tradeoff — fail closed on DB error.** Every asset load re-checks the code in D1
   (§6); if D1 errors or times out, the load is **denied**. Blast radius is bounded differently than
   on Vercel: D1 is reached via an in-platform binding (no external network hop, no connection-string
@@ -363,7 +368,9 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
 - **Build step** scans `assets/*/` and, for each: extracts `<title>` (slug fallback); **fails the
   build loudly** on duplicate slug, shape-check failure, or a slug **absent from the generator
   registry**; runs the **advisory external-origin scan** — still a lint, not the boundary (CSP is
-  the boundary, §9), and still under the source's hardening clause, carried verbatim: if it is to
+  the boundary, §9 — *AMENDED 2026-08-06: the asset CSP no longer confines egress; the boundary
+  for assets is the gate, see the §9 amendment*), and still under the source's hardening clause,
+  carried verbatim: if it is to
   be relied on at all it MUST use a real HTML/CSS parser with an explicit denied-construct list
   (regexes cannot cover `srcset`, CSS `@import`/`url()`, SVG `<use>`, `<meta refresh>`, import
   maps), with §13 build tests covering those surfaces; and emits **two generated modules** at a
@@ -505,9 +512,11 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   as-authored without per-asset curation. Subresource loading is therefore open to any **HTTPS**
   origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
   https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:;
-  font-src 'self' https: data:; connect-src 'self' https:; media-src 'self' https: data: blob:;
-  frame-src https:; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
-  (`worker-src` deliberately absent — it falls back to `script-src`, so `blob:` workers run).
+  font-src 'self' https: data:; connect-src 'self' https: wss: data: blob:; media-src 'self'
+  https: data: blob:; frame-src 'self' https: data: blob:; object-src 'none'; form-action 'self';
+  frame-ancestors 'none'; base-uri 'none'` (`worker-src` deliberately absent — it falls back to
+  `script-src`, so `blob:` workers run; `wss:` is listed because CSP3 scheme matching does not let
+  `https:` cover secure WebSockets).
   Structural protections retained: no embedding elsewhere, no `<base>` hijack, no off-origin form
   POST, no plugins, no plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
   longer provides network-egress confinement — a hostile artifact can load from and beacon to any

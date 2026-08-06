@@ -38,10 +38,10 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
     "style-src 'self' 'unsafe-inline' https:",
     "font-src 'self' https: data:",
-    "connect-src 'self' https:",
+    "connect-src 'self' https: wss: data: blob:",
     "img-src 'self' https: data: blob:",
     "media-src 'self' https: data: blob:",
-    "frame-src https:",
+    "frame-src 'self' https: data: blob:",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",
@@ -49,7 +49,10 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
   ]) expect(ASSET_CSP).toContain(directive);
 });
 
-test("ASSET_CSP never allows plaintext-HTTP sources", () => {
-  // Every "http:" occurrence must be part of an "https:" scheme source.
+test("ASSET_CSP never allows plaintext-HTTP or wildcard sources", () => {
+  // Every "http:" occurrence must be part of an "https:" scheme source; "ws:" of a "wss:".
   expect(ASSET_CSP.replaceAll("https:", "")).not.toContain("http:");
+  expect(ASSET_CSP.replaceAll("wss:", "")).not.toContain("ws:");
+  // "*" host/scheme sources match plaintext HTTP — the scheme allowlist must stay explicit.
+  expect(ASSET_CSP).not.toContain("*");
 });
