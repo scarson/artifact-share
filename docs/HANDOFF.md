@@ -107,8 +107,10 @@ Status table; the design doc Parts A–E carry the rationale. Summary:
 ## Deferred / parked (with unblock conditions)
 
 - **Sandboxed-iframe asset rendering** — spec §15 Q2, still deferred (an owner decision, not a
-  gap). Unblock: owner decides the CSP-can't-stop-top-nav-exfiltration tradeoff is worth the iframe
-  complexity. Nothing about R2 changed the calculus.
+  gap). Unblock: owner decides hostile-artifact containment is worth the iframe complexity. The
+  calculus WIDENED 2026-08-06: ASSET_CSP now permits any-HTTPS egress (third-party-authored
+  artifacts render as-authored, spec §9 amendment), so the residual an iframe would contain is no
+  longer just top-nav exfiltration but background beaconing too.
 - **Per-event recipient access log** (individual redemption times/IPs) — out of scope; the codes
   table keeps `use_count` + `last_used_at` only. The NEW `audit_log` covers ADMIN actions, not
   recipient reads. Unblock: only if forensic recipient-side history is actually needed.

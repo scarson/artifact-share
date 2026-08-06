@@ -4,9 +4,10 @@
 // the GATE (per-request D1 recheck, instant revocation, no-store), NOT network-egress confinement.
 // What stays locked is the document skeleton: no embedding elsewhere (frame-ancestors), no <base>
 // hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source anywhere. worker-src
-// is deliberately absent — it falls back to script-src, so blob: workers in artifacts run.
-// connect-src lists wss: explicitly: CSP3 scheme matching does NOT let https: cover wss: (only
-// ws:→wss: upgrades), so secure WebSockets need their own scheme source.
+// and child-src are deliberately absent — the worker-src→child-src→script-src fallback chain then
+// resolves workers to script-src, so blob: workers in artifacts run (adding child-src would
+// silently break that). connect-src lists wss: explicitly: CSP3 scheme matching does NOT let
+// https: cover wss:, so secure WebSockets need their own scheme source.
 export const ASSET_CSP =
   "default-src 'self' https: data: blob:; " +
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; " +

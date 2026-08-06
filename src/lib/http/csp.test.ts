@@ -42,11 +42,19 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
     "img-src 'self' https: data: blob:",
     "media-src 'self' https: data: blob:",
     "frame-src 'self' https: data: blob:",
+  ]) expect(ASSET_CSP).toContain(directive);
+  // Skeleton directives are matched to their terminator so a widening (e.g. "form-action 'self'
+  // https:") fails — substring presence alone can't catch a retired protection.
+  for (const directive of [
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",
     "form-action 'self'",
-  ]) expect(ASSET_CSP).toContain(directive);
+  ]) expect(ASSET_CSP).toMatch(new RegExp(`${directive.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(;|$)`));
+  // worker-src AND child-src must stay absent: the worker-src→child-src→script-src fallback chain
+  // is what lets blob: workers in artifacts run; re-adding either silently breaks them.
+  expect(ASSET_CSP).not.toContain("worker-src");
+  expect(ASSET_CSP).not.toContain("child-src");
 });
 
 test("ASSET_CSP never allows plaintext-HTTP or wildcard sources", () => {

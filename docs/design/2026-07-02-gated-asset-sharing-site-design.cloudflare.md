@@ -767,6 +767,11 @@ recommendation; the design as written above stands until the owner rules.
 2. **Sandboxed-iframe rendering (§3/§9/§14) — carried, unchanged.** The structural fix for the
    top-nav exfiltration residual that CSP cannot close. *Recommendation unchanged: build it before
    onboarding any asset the admin didn't hand-write end-to-end.*
+   **AMENDED 2026-08-06 (owner-approved):** that precondition is now tripped by decision, not
+   oversight — third-party-authored artifacts ARE served top-frame (see the §3/§9 amendments), and
+   the residual they'd contain widened to any-HTTPS egress. The sandbox remains deferred; its
+   unblock condition is the owner deciding hostile-artifact containment is worth the iframe
+   complexity, no longer "before onboarding third-party content".
 3. **How to gate `/a/*` off-production (§10/§11) — carried, calculus changed.** The Vercel options
    were (a) production-gate + QA locally, (b) cheap shared secret, (c) accept-but-don't-publish-
    sensitive. **Cloudflare Access (free at this scale, one-click on workers.dev/preview URLs)
