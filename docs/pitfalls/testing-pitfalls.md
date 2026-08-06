@@ -40,6 +40,13 @@ no-referrer`, `X-Robots-Tag`, `X-Content-Type-Options: nosniff`, full CSP incl. 
 `?code=`. Also assert `/assets/manifest.json`, `/a/manifest.json`, `/a/<slug>/manifest.json` return
 the generic non-served behavior.
 
+**AMENDED 2026-08-06 (owner-approved):** the ASSET_CSP directive list above is stale — `frame-src`
+is now open (`'self' https: data: blob:`) and `worker-src` is `blob: data:` (NOT `'none'`: blob:
+workers in artifacts must run; NOT `'self'`/`https:`: a same-origin-URL grant would let a hostile
+bundle register a service worker whose persistence + Cache-API storage outlive revocation).
+The current ASSET_CSP contract lives in `src/lib/http/csp.test.ts` (exact-terminator pins) and
+spec §9; the header set and cookie attributes above are unchanged.
+
 ## Cover the request-level compositions (not just lib functions)
 Via `SELF.fetch`: `?code=` overrides an existing cookie (precedence); traversal/malformed slug
 rejected before any DB/map access; expired-cookie load returns the generic page then re-opening the

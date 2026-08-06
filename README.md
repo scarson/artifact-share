@@ -1,6 +1,6 @@
 # Artifact Share
 
-A single-admin site for sharing confidential HTML documents behind per-recipient access codes. You upload a self-contained page (a report, a dashboard, a deck), mint a code for one person, and send them a link. Every load re-checks the code, so revoking it cuts access on the next click. When something is wrong, every path returns one identical page, so an outsider can't tell a wrong code from an unknown document.
+A single-admin site for sharing confidential HTML documents behind per-recipient access codes. You upload a page or bundle (a report, a dashboard, a deck — CDN scripts and web fonts load as-authored), mint a code for one person, and send them a link. Every load re-checks the code, so revoking it cuts access on the next click. When something is wrong, every path returns one identical page, so an outsider can't tell a wrong code from an unknown document.
 
 It runs as one Cloudflare Worker: [Hono](https://hono.dev) for routing, D1 (SQLite) for codes and metadata, R2 for the document bytes. It has no accounts and no sessions. The access code is the whole credential.
 

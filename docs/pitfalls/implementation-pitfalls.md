@@ -85,6 +85,10 @@ still binds: the wrangler.jsonc `assets`-key ban (no platform static surface) an
 no-external-origin discipline for asset HTML. See
 `docs/design/2026-07-03-asset-manager-r2-and-recoverable-codes-design.md` §3.
 
+**AMENDED 2026-08-06 (owner-approved):** the no-external-origin discipline for asset HTML is
+RETIRED — assets are third-party-authored artifacts that reference CDNs/web fonts and must render
+as-authored. See the ASSET_CSP entry below and spec §9. The `assets`-key ban still binds.
+
 ## Bootstrap hash must be byte-compatible with the runtime verifier (spec §8)
 `scripts/hash-password.mjs` (Node) and the Worker verifier BOTH use `@noble/hashes` argon2id
 (pure JS) with the same pinned params (m=19456,t=2,p=1,dkLen=32,version=0x13) and standard PHC
@@ -136,6 +140,12 @@ The `'self'` CSP blocks background beaconing, NOT `window.location = 'https://ev
 Accepted for trusted admin authoring, but §15 Q2 promotes sandboxed-iframe rendering to a
 recommended reconsideration — direct top-frame render is a conscious owner decision.
 
+**AMENDED 2026-08-06 (owner-approved):** ASSET_CSP is no longer `'self'`-locked, so background
+beaconing to HTTPS origins is now ALSO possible from asset content — the residual widened from
+top-nav-only to any-HTTPS egress (accepted trade: assets are third-party-authored artifacts that
+must render as-authored). See the ASSET_CSP amendment below and spec §9; §15 Q2 sandboxed-iframe
+rendering remains the containment reconsideration.
+
 ---
 
 **ASSET_CSP allows `'unsafe-inline'` scripts/styles — intentional (threat-model note).** Uploaded
@@ -145,6 +155,25 @@ class ONLY. This does NOT weaken the site's own surfaces: the root/failure/admin
 strict hash-pinned `ADMIN_CSP` (no `unsafe-inline`), and an asset runs isolated on its opaque slug
 origin path. A public asset is the same trust as a gated one — the admin uploaded both. If assets
 ever accept third-party-authored content, revisit this (sandboxed-iframe rendering, §15 Q2).
+
+**AMENDED 2026-08-06 (owner-approved, supersedes the trust framing above):** assets ARE
+third-party-authored (friends' AI-built artifacts shared through the site) and must render
+as-authored. `ASSET_CSP` now permits subresources from any HTTPS origin (`https:` in
+script/style/font/img/connect/media/frame sources, plus `'unsafe-eval'` for CDN-React/Babel-style
+artifacts) — see spec §9 for the full directive set and the plainly-stated consequence: the CSP's
+network-egress guard is retired, and asset confidentiality rests on the gate (per-request D1
+recheck, instant revocation, `no-store`). What ASSET_CSP still enforces is document structure:
+`frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'`,
+`worker-src blob: data:` + `child-src blob: data:` (blob workers run, but service-worker
+registration is DENIED — SW persistence + Cache-API storage would outlive revocation; child-src
+repeats the value so the denial holds on worker-src-less browsers; do not widen either to
+`'self'`/`https:`), and
+no plaintext-HTTP/ws or wildcard source (data:/blob:/wss: local-or-TLS schemes are permitted).
+`csp.test.ts` pins both the open directives and the retained skeleton — a
+regression toward `'self'`-locking silently re-breaks every CDN-referencing artifact (blank
+boards/fonts with only console CSP errors as evidence), which is exactly the failure mode that
+prompted the amendment. ADMIN_CSP is untouched; sandboxed-iframe rendering (§15 Q2) remains the
+open item for hostile-artifact containment.
 
 ## Orchestration
 
@@ -165,3 +194,25 @@ This section is the discovery hook for plan writers who arrive here via the `wri
 - [ ] **Dispatch prompts include the mandatory-persistence block** — copy from `docs/git-strategy.md` §Output persistence; substitute `<PERSISTENCE_PATH>` with a durable per-subagent path (ORCH-1)
 - [ ] **Plan specifies exact persistence paths, not "write somewhere useful"** — ambiguous paths default to `/tmp` under pressure, which doesn't survive (ORCH-1)
 - [ ] **Orchestrator commits subagent artifacts wave-by-wave** — committed files land on the campaign branch before consolidation begins (ORCH-1)
+
+## Serve multi-file bundles at a trailing-slash URL (RFC 3986)
+
+A document served at `/a/<slug>` (no trailing slash) makes every RELATIVE subresource ref in an
+uploaded bundle (`<link href="app.css">`) resolve to `/a/app.css` — a sibling, OUTSIDE the bundle —
+and 404. Serve the document at `/a/<slug>/` instead, where `app.css` resolves to `/a/<slug>/app.css`
+(a child). The gate 302-redirects a bare `/a/<slug>` to `/a/<slug>/` **only after authorization**
+(so the redirect isn't a slug-validity oracle); the `/a/:slug/*` route serves the document (empty
+tail ⇒ the version `entry`) and subresources. Same for public aliases (`/<alias>` → `/<alias>/`).
+Tests that fetch subresource URLs *absolutely* pass while every real bundle renders unstyled —
+assert the 302 Location AND fetch a relative subresource to actually cover it. (Design 2026-07-03
+§Part B; also in user-scoped memory.)
+
+## Audit + alert must never carry a raw code or share URL (spec §3 D4, §8)
+
+The access code is a bearer credential that transits the URL (`/a/<slug>?code=…`). Any NEW admin
+action MUST `writeAudit` with only ids / slugs / summaries — never the raw code, the decrypted
+Show-link value, or a full share URL (`src/lib/db/auditRepo.ts`; the mint path passes only the
+label). Any NEW logging (`console.*`, a webhook, an integrity alert) MUST likewise carry only safe
+fields — see `src/lib/alert.ts` `alertBody` (event/slug/version/codeId, where codeId is the D1 row
+id, NOT the code). Keep Workers observability OFF/minimal and Logpush OFF: platform request logs
+capture the URL, hence the code (SETUP §8/§12).

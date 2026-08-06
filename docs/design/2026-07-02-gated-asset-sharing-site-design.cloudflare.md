@@ -68,7 +68,9 @@ A single-admin website for publishing self-contained interactive HTML "assets" (
 dashboards, etc.) gated behind access codes. Content is confidential and shared to select external
 recipients. Publishing is git-native: the admin adds an HTML file, commits, opens a PR to `main`,
 and Cloudflare deploys the Worker. Access codes are managed at runtime through a web admin panel
-(not git).
+(not git). *(AMENDED: publishing became a runtime `/admin` upload with the 2026-07-03 R2
+asset-manager design, and "self-contained" ceased to be a requirement with the 2026-08-06 §9 CSP
+amendment — assets may reference external HTTPS resources.)*
 
 "Assets" is the chosen term — the content is not always reports.
 
@@ -83,8 +85,11 @@ and Cloudflare deploys the Worker. Access codes are managed at runtime through a
 - **Expiration:** optional to set; default **90 days** if unset; overridable per code
   (absolute date or duration); **instant revoke** always available.
 - **Reuse:** codes are reusable until they expire or are revoked.
-- **Asset content:** fully self-contained single HTML files to start; storage layout keeps
-  the door open for sidecar assets (option B) later.
+- **Asset content:** ~~fully self-contained single HTML files to start; storage layout keeps
+  the door open for sidecar assets later~~ → **third-party-authored artifacts, single-file or
+  bundle, external HTTPS references permitted** (multi-file bundles shipped with the 2026-07-03
+  R2 asset-manager design; the self-contained requirement was retired by the 2026-08-06 §9 CSP
+  amendment, owner-approved).
 
 ## 3. Threat model & accepted residual risk
 
@@ -122,6 +127,11 @@ Identical model to the source; only platform-specific surfaces are re-mapped.
 - **CSP residual (accepted; "trusted admin" framing remains optimistic).** Unchanged — the `'self'`
   CSP blocks background exfiltration but not top-level-navigation exfiltration; the sandboxed-iframe
   fix stays a §15 Q2 recommended reconsideration.
+  **AMENDED 2026-08-06 (owner-approved):** the asset CSP is no longer `'self'`-locked (see the §9
+  amendment) — background exfiltration to HTTPS origins is now possible from asset content too, by
+  accepted trade: assets are third-party-authored artifacts that must render as-authored. The
+  residual widens from "top-nav only" to "any HTTPS egress"; containment of a hostile artifact is
+  the gate (revocation) plus the §15 Q2 sandboxed-iframe reconsideration, not the CSP.
 - **Availability tradeoff — fail closed on DB error.** Every asset load re-checks the code in D1
   (§6); if D1 errors or times out, the load is **denied**. Blast radius is bounded differently than
   on Vercel: D1 is reached via an in-platform binding (no external network hop, no connection-string
@@ -363,7 +373,9 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
 - **Build step** scans `assets/*/` and, for each: extracts `<title>` (slug fallback); **fails the
   build loudly** on duplicate slug, shape-check failure, or a slug **absent from the generator
   registry**; runs the **advisory external-origin scan** — still a lint, not the boundary (CSP is
-  the boundary, §9), and still under the source's hardening clause, carried verbatim: if it is to
+  the boundary, §9 — *AMENDED 2026-08-06: the asset CSP no longer confines egress; the boundary
+  for assets is the gate, see the §9 amendment*), and still under the source's hardening clause,
+  carried verbatim: if it is to
   be relied on at all it MUST use a real HTML/CSS parser with an explicit denied-construct list
   (regexes cannot cover `srcset`, CSS `@import`/`url()`, SVG `<use>`, `<meta refresh>`, import
   maps), with §13 build tests covering those surfaces; and emits **two generated modules** at a
@@ -499,11 +511,37 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   **app-emitted** so it is testable in §13 and portable — enabling the zone toggle additionally is
   harmless belt-and-braces.)
 - **`X-Content-Type-Options: nosniff`** — unchanged.
-- **Asset CSP — unchanged verbatim:** `default-src 'self'; script-src 'self' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none';
-  frame-src 'none'; worker-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
-  — same accurate framing: blocks background exfiltration; does **not** block top-nav exfiltration
-  (§3 residual, §15 Q2).
+- **Asset CSP — AMENDED 2026-08-06 (owner-approved; supersedes the `'self'`-locked original):**
+  shared HTML assets are **third-party-authored** (recipients' and friends' single-file
+  artifacts, typically AI-generated with CDN scripts and web-font references) and must render
+  as-authored without per-asset curation. Subresource loading is therefore open to any **HTTPS**
+  origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
+  https: data: blob:; style-src 'self' 'unsafe-inline' https: data: blob:; img-src 'self' https:
+  data: blob:; font-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:;
+  media-src 'self' https: data: blob:; frame-src 'self' https: data: blob:; worker-src blob:
+  data:; child-src blob: data:; object-src 'none'; form-action 'self'; frame-ancestors 'none';
+  base-uri 'none'`
+  (`worker-src blob: data:` — with `child-src` repeating the value for worker-src-less browsers,
+  where workers fall back worker-src→child-src→script-src — is load-bearing skeleton: artifacts'
+  `blob:`/`data:` workers run, but `navigator.serviceWorker.register()` needs a same-origin
+  http(s) script URL, which neither value permits — a hostile bundle must not install a service
+  worker, whose persistence and script-controlled Cache-API storage would outlive revocation and
+  are NOT governed by `no-store`; frames are unaffected — the more-specific `frame-src` wins over
+  `child-src`; `wss:` is listed because CSP3 scheme matching does not let `https:` cover secure
+  WebSockets).
+  Structural protections retained: no framing of asset responses at all (`frame-ancestors 'none'`
+  closes the *embedding* vector on other assets — but note it is not full cross-asset isolation:
+  with `connect-src 'self'`, artifact A that learns asset B's slug can `fetch('/a/<slugB>/')`
+  same-origin with the viewer's path-scoped cookie attached, so isolation between assets actually
+  rests on 128-bit slug unguessability plus revocation; the accepted cost of `'none'` is that an
+  artifact cannot iframe its own bundled sub-pages — `srcdoc`/`data:`/`blob:` iframes are the
+  supported internal-frame patterns), no `<base>` hijack, no off-origin form POST, no plugins, no
+  plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
+  longer provides network-egress confinement — a hostile artifact can load from and beacon to any
+  HTTPS origin, and referenced CDNs observe recipient IPs. Confidentiality for assets rests on the
+  **gate** (per-request D1 recheck, instant revocation, `no-store`), not the CSP. (The original
+  framing already conceded top-nav exfiltration — §3 residual, §15 Q2; sandboxed-iframe rendering
+  remains the open reconsideration for hostile-artifact containment.)
 - **Admin CSP — unchanged:** `default-src 'self'; frame-ancestors 'none'; base-uri 'none';
   object-src 'none'; form-action 'self'`, no `'unsafe-inline'` (the admin UI is first-party;
   server-rendered Hono HTML needs no inline script).
@@ -658,7 +696,9 @@ all** — D1 is a binding, which deletes the `POSTGRES_*` secret class from the 
 5. Admin panel UI (orphaned-code flagging; `use_count` labeled "redemptions").
 6. `new-asset` generator + registry; build step (manifest + asset **module map** to `.generated/`,
    shape/dup/registry checks, advisory external-origin scan); bundle-size report wired into the
-   build (headroom vs the 10 MB gzip ceiling, §7/§15 Q5).
+   build (headroom vs the 10 MB gzip ceiling, §7/§15 Q5). *(Historical: this whole step was
+   superseded by the 2026-07-03 R2 asset-manager design; the external-origin discipline itself was
+   retired by the 2026-08-06 §9 amendment.)*
 7. Headers middleware on every response class; robots route; rate limiter with valid-cookie
    exemption + bucketed unknown slugs.
 8. Environments: preview Worker + empty preview D1 + per-env secrets + `ENVIRONMENT` bindings;
@@ -702,8 +742,11 @@ semantics, is integration-testable without cloud resources.
   `^[A-Za-z0-9_-]{22}$` fails the build; **a slug absent from the generator registry fails the
   build** (the D2 backstop — this test is what keeps the backstop real); missing `<title>` falls
   back to the slug; the advisory external-origin scan catches references across `srcset`,
-  CSS `@import`/`url()`, SVG `<use>`, and `<meta refresh>` (advisory, §7); the bundle-size report
-  is produced and the build fails above the configured headroom threshold (§7/§15 Q5).
+  CSS `@import`/`url()`, SVG `<use>`, and `<meta refresh>` (advisory, §7 — *AMENDED 2026-08-06:
+  the no-external-origin discipline is retired with the §9 CSP amendment; the scan, like the whole
+  build pipeline here, was already superseded by the 2026-07-03 R2 asset-manager design*); the
+  bundle-size report is produced and the build fails above the configured headroom threshold
+  (§7/§15 Q5).
 - **Security-property:** redemption looks up by `SHA-256(code)`; no plaintext code column exists;
   admin password verifies via argon2id (reject a fast-hash implementation — assert the stored hash
   is `$argon2id$` with the pinned parameters); the environment gates above; **the wrangler config
@@ -747,6 +790,11 @@ recommendation; the design as written above stands until the owner rules.
 2. **Sandboxed-iframe rendering (§3/§9/§14) — carried, unchanged.** The structural fix for the
    top-nav exfiltration residual that CSP cannot close. *Recommendation unchanged: build it before
    onboarding any asset the admin didn't hand-write end-to-end.*
+   **AMENDED 2026-08-06 (owner-approved):** that precondition is now tripped by decision, not
+   oversight — third-party-authored artifacts ARE served top-frame (see the §3/§9 amendments), and
+   the residual they'd contain widened to any-HTTPS egress. The sandbox remains deferred; its
+   unblock condition is the owner deciding hostile-artifact containment is worth the iframe
+   complexity, no longer "before onboarding third-party content".
 3. **How to gate `/a/*` off-production (§10/§11) — carried, calculus changed.** The Vercel options
    were (a) production-gate + QA locally, (b) cheap shared secret, (c) accept-but-don't-publish-
    sensitive. **Cloudflare Access (free at this scale, one-click on workers.dev/preview URLs)

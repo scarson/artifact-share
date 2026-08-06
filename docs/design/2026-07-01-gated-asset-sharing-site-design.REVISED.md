@@ -1,7 +1,11 @@
 # Gated Asset Sharing Site — Design Spec
 
 **Date:** 2026-07-01
-**Status:** Approved design, pending implementation plan
+**Status:** HISTORICAL — superseded by the Cloudflare port
+(`2026-07-02-gated-asset-sharing-site-design.cloudflare.md`), which is the living spec. Note in
+particular: this file's `'self'`-locked asset CSP and its "blocks background exfiltration" claims
+were retired by that spec's §9 amendment (2026-08-06, owner-approved) — asset CSP now permits
+any-HTTPS subresource loading; the gate, not the CSP, is the confidentiality mechanism.
 **Repo:** github.com/oren-datanation/share-site
 
 ## 1. Purpose
