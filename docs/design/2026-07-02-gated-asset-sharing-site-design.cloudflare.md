@@ -507,7 +507,7 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   harmless belt-and-braces.)
 - **`X-Content-Type-Options: nosniff`** — unchanged.
 - **Asset CSP — AMENDED 2026-08-06 (owner-approved; supersedes the `'self'`-locked original):**
-  shared HTML assets are **third-party-authored** (recipients' and friends' self-contained
+  shared HTML assets are **third-party-authored** (recipients' and friends' single-file
   artifacts, typically AI-generated with CDN scripts and web-font references) and must render
   as-authored without per-asset curation. Subresource loading is therefore open to any **HTTPS**
   origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
@@ -518,8 +518,11 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   deliberately absent — the worker-src→child-src→script-src fallback chain resolves workers to
   `script-src`, so `blob:` workers run; `wss:` is listed because CSP3 scheme matching does not let
   `https:` cover secure WebSockets).
-  Structural protections retained: no embedding elsewhere, no `<base>` hijack, no off-origin form
-  POST, no plugins, no plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
+  Structural protections retained: no framing of asset responses at all (`frame-ancestors 'none'`
+  is deliberate cross-asset isolation — artifact A must not be able to frame asset B and read it
+  via same-origin DOM access; the cost, accepted, is that an artifact cannot iframe its own
+  bundled sub-pages — `srcdoc`/`data:`/`blob:` iframes are the supported internal-frame patterns),
+  no `<base>` hijack, no off-origin form POST, no plugins, no plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
   longer provides network-egress confinement — a hostile artifact can load from and beacon to any
   HTTPS origin, and referenced CDNs observe recipient IPs. Confidentiality for assets rests on the
   **gate** (per-request D1 recheck, instant revocation, `no-store`), not the CSP. (The original

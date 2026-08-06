@@ -165,7 +165,7 @@ confidential files behind per-recipient access codes, LIVE at share.scarson.io. 
 worktree at .claude/worktrees/eager-almeida-95f4ee (branch tracks dev). Read docs/HANDOFF.md
 first, then the plan's Execution Status table and the two design docs it points at.
 
-State: ALL phases (A–E) shipped and merged to main; production is deployed and green; 170 tests
+State: ALL phases (A–E) shipped and merged to main; production is deployed and green; 172 tests
 pass, tsc + lint-config clean; no open PRs; nothing blocked. Assets live in private R2 (NOT git);
 publishing is a runtime /admin upload. Admin is Cloudflare Access-gated.
 
