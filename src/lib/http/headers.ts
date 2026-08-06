@@ -9,13 +9,15 @@
 // plus revocation, not on this directive; it also means an artifact cannot iframe its own bundled
 // sub-pages — srcdoc/data:/blob: iframes are the supported internal-frame patterns), no <base>
 // hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source anywhere. The 'self'
-// in frame-src is redundant with https: and inert for same-origin documents (frame-ancestors
-// blocks them); it is kept only for directive-list consistency. worker-src
-// and child-src are deliberately absent — the worker-src→child-src→script-src fallback chain then
-// resolves workers to script-src, so blob: workers in artifacts run (re-adding either directive
-// with any value lacking blob: — e.g. 'none' — breaks them). connect-src lists wss: explicitly:
-// CSP3 scheme matching does NOT let https: cover wss:, so secure WebSockets need their own
-// scheme source.
+// in frame-src is inert for same-origin documents (frame-ancestors blocks them) and kept only for
+// directive-list consistency. worker-src is "blob: data:" ON PURPOSE, and skeleton: blob:/data:
+// workers in artifacts run, but navigator.serviceWorker.register() needs a same-origin http(s)
+// script URL, which this value denies — a hostile bundle must not install a service worker (SW
+// persistence + Cache-API retention would outlive revocation; Cache-Control: no-store does not
+// govern script-controlled caches). URL dedicated workers (new Worker('./w.js')) are blocked too;
+// they'd be crippled regardless, since bundled .js serves under the strict middleware-default CSP.
+// connect-src lists wss: explicitly: CSP3 scheme matching does NOT let https: cover wss:, so
+// secure WebSockets need their own scheme source.
 export const ASSET_CSP =
   "default-src 'self' https: data: blob:; " +
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: data: blob:; " +
@@ -25,6 +27,7 @@ export const ASSET_CSP =
   "connect-src 'self' https: wss: data: blob:; " +
   "media-src 'self' https: data: blob:; " +
   "frame-src 'self' https: data: blob:; " +
+  "worker-src blob: data:; " +
   "object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 // Admin + failure + everything-else CSP. Still NO 'unsafe-inline': the two first-party <style>

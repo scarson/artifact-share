@@ -44,18 +44,18 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
     "frame-src 'self' https: data: blob:",
   ]) expect(ASSET_CSP).toContain(directive);
   // Skeleton directives are matched to their terminator so a widening (e.g. "form-action 'self'
-  // https:") fails — substring presence alone can't catch a retired protection.
+  // https:" or "worker-src 'self' …") fails — substring presence alone can't catch a retired
+  // protection. worker-src is skeleton: blob:/data: workers run, but NO scheme that a service
+  // worker script could use — navigator.serviceWorker.register() needs a same-origin http(s) URL,
+  // so this exact value is what denies a hostile bundle SW persistence + Cache-API retention that
+  // would survive revocation. Widening it to 'self' or https: re-opens that hole.
   for (const directive of [
+    "worker-src blob: data:",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",
     "form-action 'self'",
   ]) expect(ASSET_CSP).toMatch(new RegExp(`${directive.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(;|$)`));
-  // worker-src AND child-src must stay absent: the worker-src→child-src→script-src fallback chain
-  // is what lets blob: workers in artifacts run; re-adding either with any value lacking blob:
-  // (e.g. 'none') breaks them, so absence is pinned as the conservative tripwire.
-  expect(ASSET_CSP).not.toContain("worker-src");
-  expect(ASSET_CSP).not.toContain("child-src");
 });
 
 test("ASSET_CSP never allows plaintext-HTTP or wildcard sources", () => {
@@ -63,6 +63,6 @@ test("ASSET_CSP never allows plaintext-HTTP or wildcard sources", () => {
   expect(ASSET_CSP.replaceAll("https:", "")).not.toContain("http:");
   expect(ASSET_CSP.replaceAll("wss:", "")).not.toContain("ws:");
   // A bare "*" source matches any HTTP(S) URL including plaintext http: — the scheme allowlist
-  // must stay explicit. (Conservatively also rejects "*." host patterns, which are https-bound.)
+  // must stay explicit. (Conservatively also rejects host wildcards like *.example.com.)
   expect(ASSET_CSP).not.toContain("*");
 });

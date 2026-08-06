@@ -518,11 +518,13 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
   https: data: blob:; style-src 'self' 'unsafe-inline' https: data: blob:; img-src 'self' https:
   data: blob:; font-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:;
-  media-src 'self' https: data: blob:; frame-src 'self' https: data: blob:; object-src 'none';
-  form-action 'self'; frame-ancestors 'none'; base-uri 'none'` (`worker-src` AND `child-src`
-  deliberately absent — the worker-src→child-src→script-src fallback chain resolves workers to
-  `script-src`, so `blob:` workers run; `wss:` is listed because CSP3 scheme matching does not let
-  `https:` cover secure WebSockets).
+  media-src 'self' https: data: blob:; frame-src 'self' https: data: blob:; worker-src blob:
+  data:; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+  (`worker-src blob: data:` is load-bearing skeleton: artifacts' `blob:`/`data:` workers run, but
+  `navigator.serviceWorker.register()` needs a same-origin http(s) script URL, which this value
+  denies — a hostile bundle must not install a service worker, whose persistence and script-
+  controlled Cache-API storage would outlive revocation and are NOT governed by `no-store`;
+  `wss:` is listed because CSP3 scheme matching does not let `https:` cover secure WebSockets).
   Structural protections retained: no framing of asset responses at all (`frame-ancestors 'none'`
   closes the *embedding* vector on other assets — but note it is not full cross-asset isolation:
   with `connect-src 'self'`, artifact A that learns asset B's slug can `fetch('/a/<slugB>/')`
