@@ -1598,7 +1598,9 @@ publicAlias.get("/:alias/*", aliasHandler);
 
 - [ ] **Step 1:** Build the page: single self-contained HTML explaining this app's architecture —
 fun and educational (owner brief). Constraints: works under ASSET_CSP (inline `<style>`/`<script>`
-allowed there; NO external resources of any kind), self-contained, dark-mode aware, mobile-safe.
+allowed there; NO external resources of any kind — *note 2026-08-06: ASSET_CSP now permits HTTPS
+external resources, spec §9 amendment; self-contained remains the aesthetic brief, not a CSP
+constraint*), self-contained, dark-mode aware, mobile-safe.
 Content beats: what the site is; the one-Worker + D1 + R2 shape; how a share link redeems
 (atomic UPDATE → signed cookie → per-request re-check = instant revocation); why every failure
 looks identical (enumeration resistance); Cloudflare Access on /admin; the public-asset toggle

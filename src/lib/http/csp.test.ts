@@ -36,8 +36,8 @@ test("ASSET_CSP permits HTTPS subresources of every class but keeps structural p
   for (const directive of [
     "default-src 'self' https: data: blob:",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
-    "style-src 'self' 'unsafe-inline' https:",
-    "font-src 'self' https: data:",
+    "style-src 'self' 'unsafe-inline' https: data: blob:",
+    "font-src 'self' https: data: blob:",
     "connect-src 'self' https: wss: data: blob:",
     "img-src 'self' https: data: blob:",
     "media-src 'self' https: data: blob:",

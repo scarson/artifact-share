@@ -11,9 +11,9 @@
 export const ASSET_CSP =
   "default-src 'self' https: data: blob:; " +
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; " +
-  "style-src 'self' 'unsafe-inline' https:; " +
+  "style-src 'self' 'unsafe-inline' https: data: blob:; " +
   "img-src 'self' https: data: blob:; " +
-  "font-src 'self' https: data:; " +
+  "font-src 'self' https: data: blob:; " +
   "connect-src 'self' https: wss: data: blob:; " +
   "media-src 'self' https: data: blob:; " +
   "frame-src 'self' https: data: blob:; " +

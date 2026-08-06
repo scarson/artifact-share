@@ -511,10 +511,10 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   artifacts, typically AI-generated with CDN scripts and web-font references) and must render
   as-authored without per-asset curation. Subresource loading is therefore open to any **HTTPS**
   origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
-  https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:;
-  font-src 'self' https: data:; connect-src 'self' https: wss: data: blob:; media-src 'self'
-  https: data: blob:; frame-src 'self' https: data: blob:; object-src 'none'; form-action 'self';
-  frame-ancestors 'none'; base-uri 'none'` (`worker-src` deliberately absent — it falls back to
+  https: blob:; style-src 'self' 'unsafe-inline' https: data: blob:; img-src 'self' https: data:
+  blob:; font-src 'self' https: data: blob:; connect-src 'self' https: wss: data: blob:;
+  media-src 'self' https: data: blob:; frame-src 'self' https: data: blob:; object-src 'none';
+  form-action 'self'; frame-ancestors 'none'; base-uri 'none'` (`worker-src` deliberately absent — it falls back to
   `script-src`, so `blob:` workers run; `wss:` is listed because CSP3 scheme matching does not let
   `https:` cover secure WebSockets).
   Structural protections retained: no embedding elsewhere, no `<base>` hijack, no off-origin form
@@ -678,7 +678,9 @@ all** — D1 is a binding, which deletes the `POSTGRES_*` secret class from the 
 5. Admin panel UI (orphaned-code flagging; `use_count` labeled "redemptions").
 6. `new-asset` generator + registry; build step (manifest + asset **module map** to `.generated/`,
    shape/dup/registry checks, advisory external-origin scan); bundle-size report wired into the
-   build (headroom vs the 10 MB gzip ceiling, §7/§15 Q5).
+   build (headroom vs the 10 MB gzip ceiling, §7/§15 Q5). *(Historical: this whole step was
+   superseded by the 2026-07-03 R2 asset-manager design; the external-origin discipline itself was
+   retired by the 2026-08-06 §9 amendment.)*
 7. Headers middleware on every response class; robots route; rate limiter with valid-cookie
    exemption + bucketed unknown slugs.
 8. Environments: preview Worker + empty preview D1 + per-env secrets + `ENVIRONMENT` bindings;
@@ -722,8 +724,11 @@ semantics, is integration-testable without cloud resources.
   `^[A-Za-z0-9_-]{22}$` fails the build; **a slug absent from the generator registry fails the
   build** (the D2 backstop — this test is what keeps the backstop real); missing `<title>` falls
   back to the slug; the advisory external-origin scan catches references across `srcset`,
-  CSS `@import`/`url()`, SVG `<use>`, and `<meta refresh>` (advisory, §7); the bundle-size report
-  is produced and the build fails above the configured headroom threshold (§7/§15 Q5).
+  CSS `@import`/`url()`, SVG `<use>`, and `<meta refresh>` (advisory, §7 — *AMENDED 2026-08-06:
+  the no-external-origin discipline is retired with the §9 CSP amendment; the scan, like the whole
+  build pipeline here, was already superseded by the 2026-07-03 R2 asset-manager design*); the
+  bundle-size report is produced and the build fails above the configured headroom threshold
+  (§7/§15 Q5).
 - **Security-property:** redemption looks up by `SHA-256(code)`; no plaintext code column exists;
   admin password verifies via argon2id (reject a fast-hash implementation — assert the stored hash
   is `$argon2id$` with the pinned parameters); the environment gates above; **the wrangler config
