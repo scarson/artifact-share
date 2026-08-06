@@ -499,11 +499,22 @@ rationale (caps a stolen-cookie window; per-load recheck already gives instant r
   **app-emitted** so it is testable in §13 and portable — enabling the zone toggle additionally is
   harmless belt-and-braces.)
 - **`X-Content-Type-Options: nosniff`** — unchanged.
-- **Asset CSP — unchanged verbatim:** `default-src 'self'; script-src 'self' 'unsafe-inline';
-  style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none';
-  frame-src 'none'; worker-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
-  — same accurate framing: blocks background exfiltration; does **not** block top-nav exfiltration
-  (§3 residual, §15 Q2).
+- **Asset CSP — AMENDED 2026-08-06 (owner-approved; supersedes the `'self'`-locked original):**
+  shared HTML assets are **third-party-authored** (recipients' and friends' self-contained
+  artifacts, typically AI-generated with CDN scripts and web-font references) and must render
+  as-authored without per-asset curation. Subresource loading is therefore open to any **HTTPS**
+  origin: `default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'
+  https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:;
+  font-src 'self' https: data:; connect-src 'self' https:; media-src 'self' https: data: blob:;
+  frame-src https:; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+  (`worker-src` deliberately absent — it falls back to `script-src`, so `blob:` workers run).
+  Structural protections retained: no embedding elsewhere, no `<base>` hijack, no off-origin form
+  POST, no plugins, no plaintext-HTTP source. **Consequence, stated plainly:** the asset CSP no
+  longer provides network-egress confinement — a hostile artifact can load from and beacon to any
+  HTTPS origin, and referenced CDNs observe recipient IPs. Confidentiality for assets rests on the
+  **gate** (per-request D1 recheck, instant revocation, `no-store`), not the CSP. (The original
+  framing already conceded top-nav exfiltration — §3 residual, §15 Q2; sandboxed-iframe rendering
+  remains the open reconsideration for hostile-artifact containment.)
 - **Admin CSP — unchanged:** `default-src 'self'; frame-ancestors 'none'; base-uri 'none';
   object-src 'none'; form-action 'self'`, no `'unsafe-inline'` (the admin UI is first-party;
   server-rendered Hono HTML needs no inline script).
