@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ADMIN_CSP } from "./headers";
+import { ADMIN_CSP, ASSET_CSP } from "./headers";
 import { ADMIN_SCRIPT, ADMIN_STYLE, PUBLIC_STYLE } from "../ui/styles";
 
 /** CSP hash-source of an inline <style>/<script> block: base64(sha256(exact bytes)). */
@@ -27,4 +27,29 @@ test("ADMIN_CSP allowlists the exact bytes of the inline style and script blocks
 
 test("ADMIN_CSP never regresses to unsafe-inline styles", () => {
   expect(ADMIN_CSP).not.toContain("unsafe-inline");
+});
+
+// ASSET_CSP serves third-party-authored artifacts (spec §9): resource loading is open to any
+// HTTPS origin so CDN scripts and web fonts render as-authored, while the document skeleton
+// stays locked — no embedding elsewhere, no <base> hijack, no off-origin form POST, no plugins.
+test("ASSET_CSP permits HTTPS subresources of every class but keeps structural protections", () => {
+  for (const directive of [
+    "default-src 'self' https: data: blob:",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:",
+    "style-src 'self' 'unsafe-inline' https:",
+    "font-src 'self' https: data:",
+    "connect-src 'self' https:",
+    "img-src 'self' https: data: blob:",
+    "media-src 'self' https: data: blob:",
+    "frame-src https:",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ]) expect(ASSET_CSP).toContain(directive);
+});
+
+test("ASSET_CSP never allows plaintext-HTTP sources", () => {
+  // Every "http:" occurrence must be part of an "https:" scheme source.
+  expect(ASSET_CSP.replaceAll("https:", "")).not.toContain("http:");
 });

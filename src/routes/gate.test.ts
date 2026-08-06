@@ -54,7 +54,7 @@ test("happy path: ?code= → 302 to /a/<slug>/ (cookie) → 200 document from R2
   expect(r2.status).toBe(200);
   expect(await r2.text()).toContain("fixture ok");
   expectFullHeaderSet(r2);
-  expect(r2.headers.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline'");
+  expect(r2.headers.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:");
 });
 
 test("bare /a/<slug> with a valid cookie 302s to /a/<slug>/; the document + relative subresources serve there", async () => {

@@ -1,7 +1,20 @@
+// Gated/public HTML assets are THIRD-PARTY-AUTHORED (spec §9): recipients' artifacts arrive
+// as-built (CDN scripts, web fonts, embedded players) and must render as-authored. Resource
+// loading is therefore open to any HTTPS origin — the confidentiality mechanism for assets is
+// the GATE (per-request D1 recheck, instant revocation, no-store), NOT network-egress confinement.
+// What stays locked is the document skeleton: no embedding elsewhere (frame-ancestors), no <base>
+// hijack, no off-origin form POST, no plugins, and no plaintext-HTTP source anywhere. worker-src
+// is deliberately absent — it falls back to script-src, so blob: workers in artifacts run.
 export const ASSET_CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-  "connect-src 'self'; img-src 'self' data:; object-src 'none'; frame-src 'none'; worker-src 'none'; " +
-  "form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+  "default-src 'self' https: data: blob:; " +
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; " +
+  "style-src 'self' 'unsafe-inline' https:; " +
+  "img-src 'self' https: data: blob:; " +
+  "font-src 'self' https: data:; " +
+  "connect-src 'self' https:; " +
+  "media-src 'self' https: data: blob:; " +
+  "frame-src https:; " +
+  "object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 // Admin + failure + everything-else CSP. Still NO 'unsafe-inline': the two first-party <style>
 // blocks (ui/styles.ts PUBLIC_STYLE + ADMIN_STYLE) and the single <script> (ADMIN_SCRIPT, the
